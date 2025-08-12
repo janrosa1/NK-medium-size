@@ -1,0 +1,467 @@
+% !TEX program = pdflatex
+% !TEX enableSynctex = true
+% !BIB program = bibtex
+\documentclass[12pt,fleqn]{article}
+\usepackage{amsmath,amssymb,amsfonts,amsthm,amsopn,amstext,thmtools,setspace,ifthen,ifplatform,empheq,mathtools,url}
+\usepackage{bbm,dsfont,lmodern,accents} %Display packages
+\usepackage{natbib}
+\bibliographystyle{ecta}
+\usepackage[T1]{fontenc}
+\usepackage[nohead]{geometry}
+\usepackage{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{trees}
+\declaretheorem[numbered=yes]{definition}
+\newtheorem{assumption}{Assumption}
+\usepackage{comment}
+\crefname{assumption}{Assumption}{Assumptions}
+\crefname{property}{Property}{Properties}
+\crefname{equation}{}{}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newtheorem{observation}{Empirical Observation}
+\crefname{observation}{Observation}{Observations}
+\newcommand{\btheta}{\ensuremath{\pmb{\theta}}}
+\newcommand{\hatc}{\ensuremath{\pmb{\hat{c}}}}
+\newcommand{\set}[1]{\ensuremath{\left\{{#1}\right\}}}
+\newcommand{\D}[1][]{\ensuremath{\boldsymbol{\partial}_{#1}}}
+\newcommand{\st}[0]{\,\text{s.t.}\,}
+\newcommand{\prob}[2][]{\ensuremath{\mathbb{P}_{#1}\left( {#2} \right)}}
+\newcommand{\cprob}[2]{\ensuremath{\mathbb{P}\left( {#1}\left| {#2} \right. \right)}}
+\newcommand{\expec}[2][]{\ensuremath{\mathbb{E}_{{#1}}\left[ {#2} \right]}}
+\newcommand{\hatexpec}[2][]{\ensuremath{\hat{\mathbb{E}}_{{#1}}\left[ {#2} \right]}}
+\newcommand{\condexpec}[3][]{\ensuremath{\mathbb{E}_{#1}\left[{#2} \; \middle| \; {#3} \right]}}
+\newcommand{\condhatexpec}[3][]{\ensuremath{\hat{\mathbb{E}}_{{#1}}\left[{#2} \; \middle| \; {#3} \right]}}
+
+\newcommand{\diff}{\ensuremath{\mathrm{d}}}
+\newcommand{\indicator}[1]{\ensuremath{\mathds{1}\left\{{#1}\right\}}}
+\newcommand{\R}{\ensuremath{\mathbb{R}}}
+\newcommand{\sumpdv}[2][\infty]{\ensuremath{\sum\limits_{#2=0}^{#1}\beta^{#2}}}
+\newcommand{\MPCP}{\ensuremath{\mathrm{MPC}_{\mathrm{perm}}\,}}
+\newcommand{\MPCT}{\ensuremath{\mathrm{MPC}_{\mathrm{trans}}\,}}
+
+
+\newcommand{\Xdom}{\mathcal{X}}
+%\newcommand{\Xtrain}{\hat{\mathcal{X}}}
+\newcommand{\Xtrain}{\mathcal{X}_{\mathrm{train}}}
+\newcommand{\Xextr}{\mathcal{X}_{\mathrm{extr}}}
+\newcommand{\Xhull}{\mathrm{Hull}(\Xtrain)}
+\newcommand{\Xtest}{\mathcal{X}_{\mathrm{test}}}
+\newcommand{\Ltest}{\ell_{\mathrm{test}}}
+
+\newcommand*\widefbox[1]{\fbox{\hspace{1em}#1\hspace{1em}}} %For use with empheq
+\geometry{left=1in,right=1in,top=0.6in,bottom=1in}
+\usepackage{xcolor}
+
+\hypersetup{
+	colorlinks = true,
+	linkcolor=blue,
+	citecolor=red,
+	urlcolor=cyan
+}
+\begin{document} 
+	\onehalfspacing
+\title{Spooky Boundaries at a Distance: Exploring Transversality, Stability, and Ergodicity with Deep Learning}
+\maketitle
+
+\newpage
+
+\section{New Keynesian with Noisy Taylor Rule}
+
+\subsection{The Problem}
+
+\subsubsection{Household Problem}
+\begin{align}
+	\frac{1}{c_t} &= \lambda_t \label{shadow}\tag{HH.1}\\
+	\psi l_t^\eta &= \lambda_t w_t \label{Intratemporal_w_l_lambda}\tag{HH.2}\\
+	\lambda_t &= \beta \mathbb{E}_t\left[\lambda_{t+1}\frac{R_t}{\Pi_{t+1}}\right]\label{HH_R}\tag{HH.3}\\
+	\lambda_t &=  \beta \mathbb{E}_t\left[\lambda_{t+1}(1+r_{t+1}-\delta)\right]\label{HH_r}\tag{HH.4}
+\end{align}
+
+
+\subsubsection{Price Evolution}
+
+\begin{align}
+	\Pi^*_t = \left(\frac{1-\theta \Pi_t^{\epsilon-1}}{1-\theta}\right)^{\frac{1}{1-\epsilon}}\label{PE_pi_pi_star}\tag{PE.1}
+\end{align}
+or the linearized version
+\begin{align}
+	\Pi^*_t = \left(\frac{\theta}{1-\theta}\right) \Pi^{\epsilon-2}\Pi^{*^\epsilon} (\Pi_t-\Pi)+\Pi^* \tag{PE.Lin.1}
+\end{align}
+where $\Pi^*$ is the steady-state for $\Pi^*_t$, and $\Pi$ is the steady-state for $\Pi_t$
+\subsubsection{Firm's Problem}
+
+\begin{align}
+	\frac{r_t}{w_t} &= \frac{\alpha}{1-\alpha}\frac{l_t}{k_{t-1}}\label{Firm_l_k}\tag{F.1}\\
+	\text{mc}_t &= \left(\frac{1}{1-\alpha}\right)^{1-\alpha}\left(\frac{1}{\alpha}\right)^\alpha e^{-z_t} w_t^{1-\alpha}r_t^{\alpha}\label{F_mc} \tag{F.2}
+\end{align}
+The auxiliary variables
+\begin{align}
+	g_t^{(1)} &= \lambda_t\text{mc}_t y_t + \beta\theta\mathbb{E}_t\left[\Pi_{t+1}^\epsilon g^{(1)}_{t+1}\right] \label{g_1}\tag{F.3}\\
+	g_t^{(2)} &= \lambda_t\Pi^*_t y_t+ \beta\theta\mathbb{E}_t \left[\Pi_{t+1}^{\epsilon-1}\left(\frac{\Pi_t^*}{\Pi_{t+1}^*}\right)g^{(2)}_{t+1}\right] \label{g_2} \tag{F.4} 
+\end{align}
+with 
+\begin{align}
+	g_t^{(1)} = \frac{\epsilon-1}{\epsilon} g_t^{(2)}\label{g_1_g_2}\tag{F.5}
+\end{align}
+
+\subsubsection{Government}
+\begin{align}
+	R_t = R \left(\frac{\Pi_t}{\Pi}\right)^{\gamma_\Pi} \left(\frac{y_t}{y}\right)^{\gamma_y} e^{\sigma_m \epsilon_{mt}} \label{G.1}\tag{G.1}
+\end{align}
+
+\subsubsection{Market Clearing}
+\begin{align}
+	y_t &= \frac{1}{v_t} e^{z_t} k_{t-1}^\alpha l_t^{1-\alpha} \label{y_t}\tag{MC.1}\\
+	c_t &= y_t + (1-\delta)k_{t-1}-k_t \label{fc}\tag{MC.2}\\
+	v_t & = \theta \Pi_t^\epsilon v_{t-1} + (1-\theta)\Pi_t^{*^{-\epsilon}}\label{MC3} \tag{MC.3}
+\end{align}
+
+
+\subsection{How to Code it}
+There are three state variables, $S_t = (k_{t-1}, v_{t-1}, z_{t},\epsilon_{m,t})$, now define 
+\begin{align*}
+	k_{t-1}\equiv k, \quad v_{t-1} \equiv v, \quad z_{t} \equiv z, \quad \epsilon_{mt} = \epsilon_m. 
+\end{align*}
+Let $f:\mathbb{R}^4\rightarrow \mathbb{R}^4$:
+
+\begin{align*}
+	f(k,v,z,\epsilon_m) = \begin{pmatrix}
+		l(k,v,z,\epsilon_m)\\
+		\lambda(k,v,z,\epsilon_m)\\
+		\Pi(k,v,z,\epsilon_m)\\
+		g^{(1)}(k,v,z,\epsilon_m)
+	\end{pmatrix}
+\end{align*}
+
+\subsubsection{Intratemporal equations}
+Now given $k,v,z, \epsilon_m$, and $\Pi(k,v,z,\epsilon_m)$, using \cref{PE_pi_pi_star}, define
+\begin{align}
+	\Pi^*(k,v,z,\epsilon_m) = \left(\frac{1-\theta \Pi(k,v,z,\epsilon_m)^{\epsilon-1}}{1-\theta}\right)^{\frac{1}{1-\epsilon}}
+\end{align}
+Now given $k,v,z,\epsilon_m$, and $\Pi^*(k,v,z,\epsilon_m)$, using \cref{MC3}, define
+\begin{align}
+	v' = \theta \Pi(k,v,z,\epsilon_m)^\epsilon v + (1-\theta)\Pi^*(k,v,z,\epsilon_m)^{-\epsilon}
+\end{align}
+
+Using \cref{y_t}, and given $k,v,z,\epsilon_m$, and $l(k,v,z,\epsilon_m)$ 
+\begin{align}
+	y(k,v,z,\epsilon_m) = \frac{1}{v'} e^{z} k^{\alpha} l(k,v,z,\epsilon_m)^{1-\alpha}.
+\end{align}
+
+Now given $k,v,z, \epsilon_m$, $\lambda(k,v,z,\epsilon_m)$ and $y(k,v,z,\epsilon_m)$, using \cref{fc},  define
+\begin{align}
+	k'(k,v,z,\epsilon_m) = y(k,v,z,\epsilon_m)+(1-\delta)k - \frac{1}{\lambda(k,v,z,\epsilon_m)} 
+\end{align}
+
+
+Now given $k,v,z, \epsilon_m$, $l(k,v,z,\epsilon_m)$ and $\lambda(k,v,z,\epsilon_m)$, using \cref{Intratemporal_w_l_lambda},  define
+\begin{align}
+	w(k,v,z,\epsilon_m) = \frac{\psi l(k,v,z,\epsilon_m)^\eta}{\lambda(k,v,z,\epsilon_m)} 
+\end{align}
+Now given $k,v,z,\epsilon_m$, $w(k,v,z,\epsilon_m)$, and $l(k,v,z,\epsilon_m)$, using \cref{Firm_l_k}, define 
+\begin{align}
+	r(k,v,z,\epsilon_m) = \frac{\alpha}{1-\alpha} \frac{l(k,v,z,\epsilon_m)}{k} w(k,v,z,\epsilon_m).
+\end{align}
+Now given $k,v,z, \epsilon_m$, $w(k,v,z,\epsilon_m)$, and $r(k,v,z,\epsilon_m)$, using \cref{F_mc}, define
+\begin{align}
+	\text{mc}(k,v,z,\epsilon_m) = \left(\frac{1}{1-\alpha}\right)^{1-\alpha}\left(\frac{1}{\alpha}\right)^\alpha e^{-z} w(k,v,z,\epsilon_m)^{1-\alpha}r(k,v,z,\epsilon_m)^{\alpha}
+\end{align}
+
+
+
+\subsubsection{Evolution of the states}
+The states evolve:
+\begin{align}
+	z' &= \rho z + \sigma_z \epsilon_z\\
+	k' &= k'(k,v,z)
+\end{align}
+The second one is just repetition of  \cref{MC3}.
+\subsubsection{Intertemporal equations}
+Given $k,v,z,\epsilon_m$, $\lambda(k',v',z',\epsilon_m')$, and $r(k',v',z',\epsilon_m')$, using \cref{HH_r}
+\begin{align}
+	\lambda(k,v,z,\epsilon_m) = \beta\mathbb{E}\left[\lambda(k',v',z',\epsilon_m')\left(1+ r(k',v',z',\epsilon_m')-\delta \right)|z\right] \label{Intertemporal_1}
+\end{align}
+Given $k,v,z,\epsilon_m$, $\lambda(k',v',z',\epsilon_m)$, and $\Pi(k',v',z',\epsilon_m')$, using \cref{G.1}, and \cref{HH_R}
+\begin{align}
+	\lambda(k,v,z,\epsilon_m) =\beta   \left(\frac{\Pi(k,v,z,\epsilon_m)}{\Pi}\right)^{\gamma_\Pi} \left(\frac{y(k,v,z,\epsilon_m)}{y}\right)^{\gamma_y}R e^{\sigma_m \epsilon_m} \mathbb{E}\left[\frac{\lambda(k',v',z',\epsilon_m')}{\Pi(k',v',z',\epsilon_m')}\big| z\right] \label{Intertemporal_2}.
+\end{align}
+Given $k,v,z,\epsilon_m'$, $k'(k,v,z,\epsilon_m)$, $c(k,v,z,\epsilon_m)$, and $y(k,v,z,\epsilon_m)$, using \cref{fc} and \cref{shadow}
+\begin{align}
+	\frac{1}{\lambda(k,v,z,\epsilon_m)}  = y(k,v,z,\epsilon_m)+(1-\delta) k - k'(k,v,z,\epsilon_m). \label{Intertemporal_3}
+\end{align}
+Given $\lambda(k,v,z,\epsilon_m)$, $\text{mc}(k,v,z,\epsilon_m)$, $y(k,v,z,\epsilon_m)$, $\Pi(k',v',z',\epsilon_m')$, using \cref{g_1}
+\begin{align}
+	g^{(1)}(k,v,z,\epsilon_m) = \lambda(k,v,z,\epsilon_m)\text{mc}(k,v,z,\epsilon_m)y(k,v,z,\epsilon_m)+ \beta \theta \mathbb{E}\left[\Pi(k',v',z',\epsilon_m')^\epsilon g^{(1)}(k',v',z',\epsilon_m')\big|z \right].\label{Intertemporal_4}
+\end{align}
+Given $\lambda(k,v,z,\epsilon_m)$, $y(k,v,z,\epsilon_m)$, $\Pi^*(k',v',z',\epsilon_m')$ and  $\Pi(k',v',z',\epsilon_m')$, using \cref{g_2}
+\begin{align}
+	\label{Intertemporal_5}
+	g^{(2)}(k,v,z,\epsilon_m) &= \lambda(k,v,z,\epsilon_m)\Pi^*(k,v,z,\epsilon_m)y(k,v,z,\epsilon_m) \\ \nonumber +\beta \theta &\mathbb{E}\left[\Pi(k',v',z',\epsilon_m')^{\epsilon-1}\left(\frac{\Pi^*(k,v,z,\epsilon_m)}{\Pi^*(k',v',z',\epsilon_m')}\right) g^{(2)}(k',v',z',\epsilon_m')\big| z \right]
+\end{align}
+and using \cref{g_1_g_2}
+\begin{align}
+	g^{(1)}(k,v,z,\epsilon_m) = \frac{\epsilon-1}{\epsilon} g^{(2)}(k,v,z,\epsilon_m)\label{Intertemporal_6}
+\end{align}
+
+\begin{align}
+	 \lambda(k,v,z,\epsilon_m)\text{mc}(k,v,z,\epsilon_m)y(k,v,z,\epsilon_m)+ \beta \theta \mathbb{E}\left[\Pi(k',v',z',\epsilon_m')^\epsilon g^{(1)}(k',v',z',\epsilon_m')\big|z \right]&= \frac{\epsilon-1}{\epsilon}\lambda(k,v,z,\epsilon_m)\Pi^*(k,v,z,\epsilon_m)y(k,v,z,\epsilon_m) \\ \nonumber +\beta \theta &\mathbb{E}\left[\Pi(k',v',z',\epsilon_m')^{\epsilon-1}\left(\frac{\Pi^*(k,v,z,\epsilon_m)}{\Pi^*(k',v',z',\epsilon_m')}\right) g^{(1)}(k',v',z',\epsilon_m')\big| z \right]
+\end{align}
+
+
+
+
+
+
+
+
+\subsection{Constructing the loss function}
+Using \cref{Intertemporal_1} define
+\begin{align*}
+	\varepsilon_1(v,k,z) = \lambda(k,v,z) - \beta\mathbb{E}\left[\lambda(k',v',z')\left(1+ r(k',v',z')-\delta \right)|z\right]\tag{L.1}
+\end{align*}
+Using \cref{Intertemporal_2} define
+\begin{align*}
+	\varepsilon_2(v,k,z) = \lambda(k,v,z) -\beta   \left(\frac{\Pi(k,v,z)}{\Pi}\right)^{\gamma_\Pi} \left(\frac{y(k,v,z)}{y}\right)^{\gamma_y}R e^{\sigma_m \epsilon_m} \mathbb{E}\left[\frac{\lambda(k',v',z')}{\Pi(k',v',z')}\big| z\right]\tag{L.2}
+\end{align*}
+Using \cref{Intertemporal_4} define
+\begin{align}
+	\varepsilon_4(v,k,z) =
+	g^{(1)}(k,v,z) - \lambda(k,v,z)\text{mc}(k,v,z)y(k,v,z)- \beta \theta \mathbb{E}\left[\Pi(k',v',z')^\epsilon g^{(1)}(k',v',z')\big|z \right]
+	 \tag{L.4}
+\end{align}
+Using \cref{Intertemporal_5} define
+\begin{align*}
+	\varepsilon_5(v,k,z) &= 
+	g^{(2)}(k,v,z) - \\ \nonumber &\lambda(k,v,z)\Pi^*(k,v,z)y(k,v,z)- \beta \theta \mathbb{E}\left[\Pi(k',v',z')^{\epsilon-1}\left(\frac{\Pi^*(k,v,z)}{\Pi^*(k',v',z')}\right) g^{(2)}(k',v',z')\big| z \right]
+	\tag{L.5}
+\end{align*}
+Using \cref{Intertemporal_6} define
+\begin{align}
+	\varepsilon_6(v,k,z) =
+	g^{(1)}(k,v,z) -\frac{\epsilon-1}{\epsilon} g^{(2)}(k,v,z).
+	\tag{L.6}
+\end{align}
+Let $\mathcal{D} = \{k_i,v_i,z_i\}_{i=1}^N$, then the loss function can be written as 
+\begin{align}
+	\frac{1}{N}\sum_{i=1}^N\varepsilon_1(v,k,z)^2+\varepsilon_2(v,k,z)^2+\varepsilon_4(v,k,z)^2+\varepsilon_5(v,k,z)^2+\varepsilon_6(v,k,z)^2\tag{L.7}
+\end{align}
+
+\subsection{Scaling}
+
+define 
+\begin{align}
+	\tilde{S} \equiv \begin{bmatrix}
+		\frac{k-k^*}{k^*}\\
+		\frac{v-v^*}{v^*}\\
+		\frac{z-z^*}{z^*}\\
+		\frac{\epsilon_m -\epsilon_m^*}{\epsilon^*}
+	\end{bmatrix}
+\end{align}
+
+Take a neural net $\hat{f}$ with $\text{tanh}()$ as the last layer activation function, then 
+
+\begin{align}
+\begin{bmatrix}
+	\hat{l}(k,v,z,\epsilon_m)\\
+	\hat{\lambda}(k,v,z,\epsilon_m)\\
+	\hat{\Pi}(k,v,z,\epsilon_m)\\
+	\hat{g^{(1)}}(k,v,z,\epsilon_m)
+\end{bmatrix}
+	= \begin{bmatrix}
+		l^*\\
+		\lambda^*\\
+		\Pi\\
+		g^{(2)^*}
+	\end{bmatrix} \times (1+\hat{f}(\tilde{S}))
+\end{align}
+
+
+
+
+%\section{Macroeconomics near ZLB: A tale of two countries}
+
+%\subsection{A Two-equation Example}
+%Variables
+%\begin{itemize}
+%	\item $M_{t+1}$: the stochastic discount factor, evolves exogenously.
+%	\item $R_t$ : gross {\bf nominal} interest rate, the central bank controls.
+%	\item $\pi_{t+1}$: inflation.
+%\end{itemize}
+%constants
+%\begin{itemize}
+%	\item $\pi_*$: targeted inflation.
+%	\item $r$: r is the steady-state gross {\bf real}. interest rate.
+%	\item $m$: deterministic steady-state for the stochastic discount factor.
+%\end{itemize}
+%\subsection{Non-linear dynamics}
+%The Euler equation
+%\begin{align}
+%	1 = \mathbb{E}\left[M_{t+1} \frac{R_t}{\pi_{t+1}}\right]
+%\end{align}
+%The zero lower bound policy response
+%\begin{align}
+%	R_t = \max\left\{1, r \pi_*\left(\frac{\pi_t}{\pi_*}\right)^\psi\right\}, \quad \psi > 1 
+%\end{align}
+%The evolution for the stochastic discount factor
+%\begin{align}
+%	\log\left(\frac{M_{t+1}}{m}\right) = \rho \log\left(\frac{M_t}{m}\right)+ \sigma \epsilon_{t+1} ,\quad \epsilon_{t+1}\sim \mathcal{N}(0,1)
+%\end{align}
+%\subsubsection{The deterministic non-linear system steady-states}
+%There are two sets of steady states here 
+%\begin{align*}
+%	M^D_{\text{ss}} &= m,\quad \pi^D_{\text{ss}} = m,\quad R^D_{\text{ss}} = 1.\\ 
+%	M^*_{\text{ss}} &= m,\quad \pi^*_{\text{ss}} = \left(\frac{1}{rm}\right)^{\frac{1}{\psi-1}} \pi_*,\quad R^*_{\text{ss}} = \frac{1}{m}\left(\frac{1}{rm}\right)^{\frac{1}{\psi-1}} \pi_*.
+%\end{align*} 
+
+
+%\subsubsection{Deep learning solution: Sequential Non-linear}
+%In this case we assume $\sigma = 0$. The system becomes, after some algebra
+%\begin{align}
+%	\frac{\pi_{t+1}}{M_{t+1}} & = \max\left\{1, r\pi_* \left(\frac{\pi_t}{\pi_*}\right)^\psi\right\}, \quad \psi>1\\
+%	M_{t+1} & = m \left(\frac{M_t}{m}\right)^\rho \\
+%	M_0 & \quad \text{given}
+%\end{align}
+
+
+%\subsection{Log-linearization}
+%Log-linearization around $M_t = m=\frac{1}{r}$, $R_t = r\pi_*$, and $\pi_t = \pi_*$:
+%\begin{align}
+%	\hat{R}_t & \equiv \frac{R-r\pi_*}{r\pi_*},  \nonumber
+%	\\
+%	\hat{M}_t & \equiv \frac{M_t-m}{m},  \nonumber
+%	\\
+%	\hat{\pi}_t & \equiv \frac{\pi_t-\pi_*}{\pi_*},
+%\end{align}
+
+%We get
+%\begin{align}
+%	\hat{R}_t & = \mathbb{E}\left[-\hat{M}_{t+1} + \hat{\pi}_{t+1}\right]\\
+%	\hat{R}_t & = \max\{-\log(r\pi_*),\psi \hat{\pi}_t\}\\
+%	\hat{M}_{t+1} & = \rho \hat{M}_t + \sigma \epsilon_{t+1}
+%\end{align}
+
+
+%\subsubsection{Solution to the linearized version}
+%Consider the following ansatz 
+%\begin{align}
+%	\hat{\pi}_t = \theta_0 -\theta_1 \hat{M}_t
+%\end{align}
+%we get two solutions
+%\begin{align}
+%	\theta_0^* &= 0, \quad \theta_1^* = \frac{\rho}{\psi-\rho}\\
+%	\theta_0^D &= -\log(r\pi_*), \quad \theta_1^D = -1
+%\end{align}
+
+
+
+
+\newpage
+\section{Example: RBC}
+Consider the following problem 
+
+\begin{align}
+\frac{1}{c(k,z)} & = \beta \mathbb{E}\left[\frac{f_1(k',z')+1-\delta}{c'(k',z')} \bigg|k,z\right]\\
+c(k,z) & = f(k,z)+(1-\delta)k- k'(k,z)\\
+z' &= \rho z + \sigma \epsilon', \quad \epsilon'\sim\mathcal{N}(0,1) 
+\end{align}
+The production function and marginal product of capital
+
+\begin{align}
+	f(k,z) &= e^{z} k^\alpha\\
+	f_1(k,z) &= \alpha e^{z} k^{\alpha-1}
+\end{align}
+
+\subsection{Implementation}
+let $\hat{g}(k,z)$ be an approximation for $k'(k,z)$. The by using the resource constraint we get an approximation for the consumption function
+
+\begin{align}
+	c(k,z) &= f(k,z)+(1-\delta) k - \hat{g}(k,z)\\
+	c(k',z') &= f\left(\hat{g}(k,z),z'\right)+ (1-\delta) \hat{g}(k,z) - \hat{g}\left(\hat{g}(k,z),z'\right).
+\end{align}
+Therefore, the Euler equation becomes
+
+\begin{align}
+	\frac{1}{f(k,z)+(1-\delta) k - \hat{g}(k,z)} = \beta \mathbb{E}\bigg[\frac{f_1\left(\hat{g}(k,z),z'\right) + 1-\delta}{f\left(\hat{g}(k,z),z'\right)+ (1-\delta) \hat{g}(k,z) - \hat{g}\left(\hat{g}(k,z),z'\right)}\bigg|k,z\bigg]
+\end{align}
+
+define 
+\begin{align}
+	G(k,z,z') \equiv \frac{f_1\left(\hat{g}(k,z),z'\right) + 1-\delta}{f\left(\hat{g}(k,z),z'\right)+ (1-\delta) \hat{g}(k,z) - \hat{g}\left(\hat{g}(k,z),z'\right)}
+\end{align}
+
+Using Gaussian-Hermite quadrature
+
+\begin{align}
+	\mathbb{E}\left[G(k,z,z')|k,z\right]  \approx \sum_{i=1}^n \frac{w_i}{\sqrt{\pi}} G(k,z,\rho z + \sqrt{2} \sigma z_i)
+\end{align}
+where $\{z_i\}_{i=1}^n$ are Gaussian-Hermite nodes and $\{w_i\}_{i=1}^n$ are the weights.
+\newpage
+\section{Example 5: R \& D Model of Economic Growth}
+
+The original problem is
+
+\begin{equation}
+	\max_{c_t, L_{A,t}} \int_0^{\infty} e^{-\rho t} u(c_t) dt \text{,    } c\equiv \frac{C}{L}
+\end{equation}
+with constraints
+\begin{align}
+Y = \left(A L_Y\right)^\alpha K^{1-\alpha}\\
+\dot{K}=Y-C\\
+\dot{A}=\delta L_A^{\lambda}A^{\phi}\\
+\end{align}
+
+and $L_A+L_y=L, \frac{\dot{L}}{L}=n$.
+
+The problem can be written in discrete form as
+
+\begin{equation}
+	\max_{c_t, L_{A,t}} \sum_0^{\infty} \beta^{t} u(c_t)
+\end{equation}
+with constraints
+\begin{align}
+y_t = \left(A_t (1-l_{A,t})\right)^\alpha k_t^{1-\alpha}\\
+(1+n)k_{t+1} - k_t=y_t-c_t\\
+A_{t+1}-A_t=\delta L_{A,t}^{\lambda}A_t^{\phi}
+\end{align}
+where the lower case variables denote the variables per labor force unit ($z\equiv Z/L$). The constraints can be combined into one as
+
+\begin{equation} 
+(1+n)k_{t+1}=k_t + (A_{t-1}+\delta L_{A,t-1}^{\lambda}A_{t-1}^{\phi})^{\alpha}(1-L_{A,t}/L_t)^\alpha k_t^{1-\alpha} - c_t
+\end{equation}
+
+The problem reduces to 
+\begin{equation}
+	\max_{c_t, L_{A,t}, k_{t+1}} \sum_0^{\infty} \beta^{t} u(c_t)
+\end{equation}
+with constraints
+\begin{align}
+(1+n)k_{t+1}=k_t + (A_{t-1}+\delta L_{A,t-1}^{\lambda}A_{t-1}^{\phi})^{\alpha}(1-L_{A,t}/L_t)^\alpha k_t^{1-\alpha} - c_t
+\end{align}
+
+The optimality conditions are:
+\begin{align}
+\beta^tu'(c_t)+\theta_t=0\\
+-\theta_t(A_{t-1}+\delta L_{A,t-1}^{\lambda} A_{t-1}^{\phi})^{\alpha}\alpha(1-L_{A,t}/L_t)^{\alpha-1} k_t^{1-\alpha} (-1/L_t) \nonumber\\
+=\theta_{t+1}(A_{t}+\delta L_{A,t}^{\lambda}A_{t}^{\phi})^{\alpha-1}\alpha\delta\lambda L_{A,t}^{\lambda-1}A_t^\phi (1-L_{A,t+1}/L_{t+1})^{\alpha} k_{t+1}^{1-\alpha}\\
+(1+n)\theta_t-\theta_{t+1}(1 + (1-\alpha)(A_{t}+\delta L_{A,t}^{\lambda}A_{t}^{\phi})^{\alpha}(1-L_{A,{t+1}}/L_{t+1})^\alpha k_{t+1}^{-\alpha})=0
+\end{align}
+
+The optimality conditions are
+\begin{align}
+\beta\frac{u'(c_{t+1})}{u'(c_{t})}=\frac{1+n}{1 + (1-\alpha)(A_{t}+\delta L_{A,t}^{\lambda}A_{t}^{\phi})^{\alpha}(1-L_{A,{t+1}}/L_{t+1})^\alpha k_{t+1}^{-\alpha}}\\
+(A_{t-1}+\delta L_{A,t-1}^{\lambda} A_{t-1}^{\phi})^{\alpha}(1-L_{A,t}/L_t)^{\alpha-1} \frac{k_t^{1-\alpha}}{L_t} =\delta\lambda (A_{t}+\delta L_{A,t}^{\lambda}A_{t}^{\phi})^{\alpha-1} L_{A,t}^{\lambda-1}A_t^\phi (1-L_{A,t+1}/L_{t+1})^{\alpha} k_{t+1}^{1-\alpha} \nonumber\\
+\times \frac{1+n}{1 + (1-\alpha)(A_{t}+\delta L_{A,t}^{\lambda}A_{t}^{\phi})^{\alpha}(1-L_{A,{t+1}}/L_{t+1})^\alpha k_{t+1}^{-\alpha}}\\
+(1+n)k_{t+1}=k_t + (A_{t-1}+\delta L_{A,t-1}^{\lambda}A_{t-1}^{\phi})^{\alpha}(1-L_{A,t}/L_t)^\alpha k_t^{1-\alpha} - c_t\\
+A_{t}-A_{t-1}=\delta L_{A,t-1}^{\lambda}A_{t-1}^{\phi}
+\end{align}
+
+
+
+
+
+
+\newpage
+\bibliography{SpookyBoundary}
+\end{document}
